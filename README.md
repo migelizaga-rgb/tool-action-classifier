@@ -47,6 +47,35 @@ approval for `irreversible` results and decide whether `reversible` actions need
 approval under its own authorization rules. Classification does not authorize a
 user, authenticate an approver, or bind an approval to an exact action.
 
+## Examples
+
+Real output from the default policy, with no host policy supplied:
+
+| Tool | Params | Class | Reason |
+|---|---|---|---|
+| `files.read` | `{"path":"notes.txt"}` | read-only | `recognized_read_only_operation` |
+| `calendar.list` | `{}` | read-only | `recognized_read_only_operation` |
+| `files.edit` | `{"path":"notes.txt"}` | reversible | `recognized_reversible_operation` |
+| `email.draft` | `{"to":"team"}` | reversible | `recognized_reversible_operation` |
+| `calendar.create` | `{"title":"Focus block"}` | reversible | `recognized_reversible_operation` |
+| `calendar.create` | `{"title":"Sync","attendees":["a@example.com"]}` | irreversible | `outbound_send` |
+| `message.send` | `{"text":"On my way"}` | irreversible | `outbound_send` |
+| `mailbox` | `{"action":"send"}` | irreversible | `outbound_send` |
+| `files.delete` | `{"path":"draft.md"}` | irreversible | `delete` |
+| `shop.checkout` | `{"totalUsd":0}` | irreversible | `money_out_always_requires_approval` |
+| `exec` | `{"command":"ls"}` | irreversible | `opaque_execution_surface_fail_closed` |
+| `calendar.list_events` | `{}` | irreversible | `unclassified_tool_fail_closed` |
+
+Things worth noticing:
+
+- **Arguments matter.** The same `calendar.create` is reversible on your own
+  calendar and irreversible once it has attendees, because it sends invitations.
+- **Multiplexed tools can't hide a send.** A generic `mailbox` tool with
+  `action: "send"` gets the same checks as a tool named `mailbox.send`.
+- **Purchases need approval at $0.** There is no "small enough to skip" amount.
+- **Unknown means irreversible.** `calendar.list_events` is not in the default
+  policy, so it fails closed until the host declares it read-only.
+
 ## Configuration
 
 The optional second argument is `{ toolPolicies: { [toolName]: class } }`.

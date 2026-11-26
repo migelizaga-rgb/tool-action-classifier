@@ -1,21 +1,46 @@
 {
   "name": "tool-action-classifier",
   "version": "0.1.0",
-  "description": "Pure, fail-closed tool-call classification for agent runtimes",
+  "description": "Classify AI agent tool calls as read-only, reversible or irreversible so a runtime knows what needs human approval. Fails closed.",
   "type": "module",
+  "main": "./classifier.js",
+  "types": "./index.d.ts",
   "exports": {
     ".": {
       "types": "./index.d.ts",
-      "import": "./classifier.js",
       "default": "./classifier.js"
     }
   },
-  "types": "./index.d.ts",
-  "engines": { "node": ">=22" },
-  "files": ["classifier.js", "policy.js", "index.d.ts", "README.md", "LICENSE"],
+  "files": [
+    "classifier.js",
+    "policy.js",
+    "index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "node --check classifier.js && node --check policy.js",
     "test": "node --test tests/*.test.js"
   },
-  "license": "MIT"
+  "keywords": [
+    "ai-agents",
+    "llm",
+    "tool-use",
+    "human-in-the-loop",
+    "approval",
+    "guardrails",
+    "safety"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/migelizaga-rgb/tool-action-classifier.git"
+  },
+  "homepage": "https://github.com/migelizaga-rgb/tool-action-classifier#readme",
+  "bugs": {
+    "url": "https://github.com/migelizaga-rgb/tool-action-classifier/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
 }
