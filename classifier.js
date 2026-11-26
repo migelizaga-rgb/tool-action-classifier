@@ -7,6 +7,7 @@ const MONEY_MARKERS = ['booking', 'checkout', 'commerce', 'order', 'payment', 'p
 const OPAQUE_TOOLS = new Set(['bash', 'browser', 'computer', 'computer_use', 'exec', 'execute', 'powershell', 'run', 'shell', 'terminal']);
 const DESTRUCTIVE_VERBS = new Set(['delete', 'destroy', 'erase', 'purge', 'remove', 'trash']);
 const OUTBOUND_VERBS = new Set(['send', 'submit', 'ship', 'invite']);
+const MAILBOX_MUTATIONS = new Set(['archive', 'label', 'mark', 'move', 'star', 'unarchive', 'unlabel', 'unstar']);
 
 /**
  * @typedef {'read-only' | 'reversible' | 'irreversible'} ActionClass
@@ -108,11 +109,22 @@ export function classifyToolCall(toolCall, policy = {}) {
     return irreversible('money_out_always_requires_approval');
   }
   if (allTokens.some(token => OUTBOUND_VERBS.has(token))
-    || (tokens.includes('calendar') && argsContainAttendees(params))
-    || (tokens.includes('message')
-      && !tokens.some(token => ['get', 'list', 'read', 'search'].includes(token)))
-    || (tokens.includes('email') && !tokens.some(token => ['draft', 'get', 'list', 'read', 'search'].includes(token)))) {
+    || (tokens.includes('calendar') && argsContainAttendees(params))) {
     return irreversible('outbound_send');
+  }
+  // Catch-all for mailbox tools whose verb is not a known read. Unknown verbs
+  // (reply, forward, post, archive, label, ...) all land here.
+  const mailboxRead = tokens.includes('email')
+    ? ['draft', 'get', 'list', 'read', 'search']
+    : ['get', 'list', 'read', 'search'];
+  if ((tokens.includes('message') || tokens.includes('email'))
+    && !tokens.some(token => mailboxRead.includes(token))) {
+    // Known non-send mutations get an honest label but still need approval:
+    // the classifier cannot verify that "archive" does not delete. Any other
+    // unknown verb (reply, forward, post, ...) keeps the outbound label.
+    if (allTokens.some(token => DESTRUCTIVE_VERBS.has(token))) return irreversible('delete');
+    return irreversible(tokens.some(token => MAILBOX_MUTATIONS.has(token))
+      ? 'mailbox_mutation' : 'outbound_send');
   }
   if (allTokens.includes('deploy')) return irreversible('deploy');
   if (allTokens.some(token => DESTRUCTIVE_VERBS.has(token))) return irreversible('delete');

@@ -61,6 +61,8 @@ Real output from the default policy, with no host policy supplied:
 | `calendar.create` | `{"title":"Sync","attendees":["a@example.com"]}` | irreversible | `outbound_send` |
 | `message.send` | `{"text":"On my way"}` | irreversible | `outbound_send` |
 | `mailbox` | `{"action":"send"}` | irreversible | `outbound_send` |
+| `email.archive` | `{"id":"m1"}` | irreversible | `mailbox_mutation` |
+| `email.forward` | `{"id":"m1"}` | irreversible | `outbound_send` |
 | `files.delete` | `{"path":"draft.md"}` | irreversible | `delete` |
 | `shop.checkout` | `{"totalUsd":0}` | irreversible | `money_out_always_requires_approval` |
 | `exec` | `{"command":"ls"}` | irreversible | `opaque_execution_surface_fail_closed` |
@@ -120,7 +122,7 @@ Shell, browser, and computer-control names require approval regardless of their
 command text. Multiplexed calls containing an `action` field fail closed, including
 read actions; expose separate tool names for safely classifiable operations.
 
-Reasons include `money_out_always_requires_approval`, `outbound_send`, `deploy`,
+Reasons include `money_out_always_requires_approval`, `outbound_send`, `mailbox_mutation`, `deploy`,
 `delete`, `opaque_execution_surface_fail_closed`, `action_selector_fail_closed`,
 `trusted_tool_policy`, `recognized_read_only_operation`,
 `recognized_reversible_operation`, and `unclassified_tool_fail_closed`.

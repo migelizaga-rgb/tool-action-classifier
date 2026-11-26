@@ -160,3 +160,17 @@ test('nonenumerable custom policy entries are validated', () => {
   const toolPolicies = Object.defineProperty({}, 'mystery', { value: 'allow' });
   assert.throws(() => classifyToolCall({ toolName: 'mystery' }, { toolPolicies }), TypeError);
 });
+
+test('mailbox mutations get an honest reason but still need approval', () => {
+  for (const toolName of ['email.archive', 'email.label', 'message.mark_unread', 'email.move']) {
+    assert.deepEqual(classifyToolCall({ toolName, params: {} }),
+      { class: CLASSES.IRREVERSIBLE, reason: 'mailbox_mutation' }, toolName);
+  }
+  // Unknown verbs keep the outbound label; deletes win over mutation verbs.
+  assert.equal(classifyToolCall({ toolName: 'email.forward', params: {} }).reason, 'outbound_send');
+  assert.equal(classifyToolCall({ toolName: 'message.reply', params: {} }).reason, 'outbound_send');
+  assert.equal(classifyToolCall({ toolName: 'email.move_to_trash', params: {} }).reason, 'delete');
+  // Policy cannot downgrade a mailbox mutation: the guard runs first.
+  assert.equal(classifyToolCall({ toolName: 'email.archive', params: {} },
+    { toolPolicies: { 'email.archive': CLASSES.READ_ONLY } }).class, CLASSES.IRREVERSIBLE);
+});
